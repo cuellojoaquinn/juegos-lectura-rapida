@@ -1,6 +1,6 @@
 # Juegos de lectura rápida
 
-Juegos en español inspirados en *El libro de la lectura rápida*, de Tony Buzan. Minimalista, en blanco y negro.
+Juegos en español inspirados en *El libro de la lectura rápida*, de Tony Buzan.
 
 ## Percepción 1
 
