@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Juegos de lectura rápida</title>
+<meta name="description" content="Juegos de lectura rápida en español, inspirados en un libro de Tony Buzan. Se elige un juego, se lee cómo funciona y se entra a jugar. En Percepción 1, tipo taquistoscopio, una palabra o un número aparece entre 0,02 y 1 segundo y hay que escribirlo en el mismo lugar. Partidas de 10 con puntaje y ranking en el navegador, o práctica libre. Minimalista, en blanco y negro, con tipografía de libro.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:wght@400;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+/* 16px = 12 puntos: cuerpo de texto de un libro */
+body{margin:0;background:#fff;color:#000;color-scheme:light;font:16px/1.5 "STIX Two Text","Times New Roman",Times,serif}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;margin:0}
+button{cursor:pointer;min-height:44px}
+:focus-visible{outline:1px solid #000;outline-offset:4px}
+
+.vista,#config{min-height:100%;display:grid;place-content:center;grid-template-columns:minmax(0,340px);padding:60px 20px 32px}
+h1{font-size:32px;font-weight:400;line-height:1.1;margin:0 0 28px}
+fieldset{border:0;margin:0;padding:0}
+.fila{display:flex;justify-content:space-between;align-items:center;min-height:52px}
+.fila>span:last-child{display:flex;align-items:center;gap:20px}
+.op{position:relative;display:flex;align-items:center;min-height:44px;cursor:pointer}
+.op input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.op span{display:inline-grid;border-bottom:1px solid transparent}
+/* reserva el ancho de la negrita para que nada se mueva al marcar */
+.op span::after{content:attr(data-t);height:0;overflow:hidden;visibility:hidden;font-weight:700}
+.op input:checked+span{border-color:#000;font-weight:700}
+.op input:focus-visible+span{outline:1px solid #000;outline-offset:4px}
+.menos,.mas{width:44px;font-size:20px}
+.mas{margin-right:-16px}
+.num{width:2.5em;height:44px;text-align:center;appearance:textfield;-moz-appearance:textfield}
+.num::-webkit-inner-spin-button{display:none}
+.num+button,.menos+input{margin-left:-20px}
+input[type=range]{display:block;width:100%;height:44px;appearance:none;-webkit-appearance:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:#000}
+input[type=range]::-moz-range-track{height:1px;background:#000}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-7px;border-radius:50%;background:#000}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:#000}
+#ejemplo{height:80px;width:calc(100vw - 40px);margin-left:calc(50% - 50vw + 20px);display:grid;place-content:center;line-height:1.5;white-space:nowrap;overflow:hidden}
+#empezar{width:100%;margin-top:28px;background:#000;color:#fff}
+#ultima{margin:16px 0 0;min-height:1.5em;text-align:center}
+
+#abrir{position:absolute;top:8px;right:8px;width:44px;height:44px;display:grid;place-content:center;color:#000;text-decoration:none}
+#abrir span{width:24px;height:24px;border:1px solid #000;border-radius:50%;text-align:center;line-height:22px}
+#info{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);gap:32px;align-items:center;padding:60px 20px 32px}
+#info img{grid-column:2;display:block;width:clamp(220px,34vw,365px);max-width:100%;height:auto;filter:grayscale(1)}
+#info p{margin:0;max-width:21em}
+.volver{position:absolute;top:8px;left:20px;line-height:44px;color:#000;text-decoration:none}
+@media(max-width:640px){#info{grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;gap:24px}#info img{grid-column:1}}
+
+h1+h2{margin-top:0!important}
+h2{font-size:16px;font-weight:700;margin:24px 0 4px}
+.vista p,.vista ol{margin:0}
+.vista ol{padding-left:1.3em}
+.boton{display:block;width:100%;min-height:44px;line-height:44px;margin-top:28px;background:#000;color:#fff;text-align:center;text-decoration:none}
+.enlace{display:block;width:100%;line-height:44px;margin-top:8px;color:#000;text-align:center;text-decoration:underline;text-underline-offset:4px}
+#quien{margin-bottom:16px}
+.jug{display:flex;align-items:center;gap:10px;min-height:44px}
+.jug label{flex:none}
+.jug input{flex:1;height:32px;border-bottom:1px solid #000}
+.jug button{flex:none;width:44px;margin-right:-16px;font-size:20px}
+#quien .enlace{width:auto;margin:0}
+.yo{margin:0 0 4px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yo:empty{display:none}
+.yo.arriba{position:absolute;top:18px;left:50%;transform:translateX(-50%);max-width:calc(100% - 200px)}
+#extras{display:flex;justify-content:space-between}
+#extras .enlace{width:auto}
+#juegos{display:grid;gap:16px}
+.card{display:block;border:1px solid #000;padding:20px;color:#000;text-decoration:none}
+.card b{display:block;font-size:20px;font-weight:400;margin-bottom:4px}
+.card:hover{background:#000;color:#fff}
+#pronto{margin-top:20px;text-align:center}
+#turno h1,#ganador{overflow-wrap:anywhere}
+#puntos{font-size:48px;line-height:1.1}
+#fin label{display:block;margin-top:28px}
+#nombre{width:100%;height:44px;border-bottom:1px solid #000}
+#ranking{grid-template-columns:minmax(0,460px)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:12px}
+th{font-weight:400;border-bottom:1px solid #000}
+th,td{padding:8px 0 8px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{padding-left:0;text-align:left;width:1.6em}
+th:nth-child(2),td:nth-child(2){text-align:left;width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis}
+td button{width:32px;min-height:32px;margin:-6px -8px -6px 0;font-size:20px;line-height:1}
+tr.nueva{font-weight:700}
+@media(max-width:400px){table{font-size:13px}th,td{padding-left:7px}}
+
+#juego{position:fixed;inset:0;overflow:hidden;cursor:text}
+#salir{position:absolute;top:8px;left:20px;z-index:1}
+#cuenta{position:absolute;top:18px;right:20px}
+#lugar{position:absolute;height:1.5em;transform:translate(-50%,-50%);text-align:center;line-height:1.5}
+#palabra,#resp{position:absolute;inset:0;width:100%;height:1.5em;text-align:center;line-height:1.5;white-space:nowrap}
+#palabra{visibility:hidden}
+#resp{outline:0;opacity:0}
+#resp.activo{opacity:1}
+#error{position:absolute;top:calc(1.5em + 8px);left:0;right:0;overflow-wrap:anywhere}
+#error small{display:block;font-size:14px;margin-top:8px}
+</style>
+</head>
+<body>
+<a id="abrir" href="#ayuda" aria-label="Ayuda"><span aria-hidden="true">?</span></a>
+
+<main id="inicio-juegos" class="vista">
+  <div id="quien"><div id="jugadores"></div><button type="button" class="enlace" id="agregar">Agregar jugador</button></div>
+  <h1>Juegos de lectura rápida</h1>
+  <div id="juegos">
+    <a class="card" href="#percepcion"><b>Percepción 1</b>Una palabra o un número aparece un instante. Escribí lo que viste.</a>
+  </div>
+  <p id="pronto">Próximamente, más juegos.</p>
+</main>
+
+<main id="explicacion" class="vista" hidden>
+  <a class="volver" href="#inicio">Volver</a>
+  <p class="yo"></p>
+  <h1>Percepción 1</h1>
+  <h2>De qué trata</h2>
+  <p>Una palabra o un número aparece en la pantalla durante un instante y desaparece. La idea es practicar reconocerlo de un solo vistazo, sin recorrer letra por letra.</p>
+  <h2>Cómo funciona</h2>
+  <ol>
+    <li>Elegís palabras o números, el tiempo en pantalla, la posición y el tamaño de letra.</li>
+    <li>Cuando el texto desaparece, escribís lo que viste en el mismo lugar y apretás Enter.</li>
+    <li>La partida termina a los 10 intentos y, si tu puntaje alcanza, entrás en el ranking con tu nombre.</li>
+    <li>Si en el inicio cargaron varios jugadores, juegan por turnos con textos del mismo largo y al final se comparan los resultados.</li>
+  </ol>
+  <h2>Puntaje</h2>
+  <p>Cada acierto vale más cuanto más largo es el texto y menos tiempo se ve. Con posición al azar, suma un 50 % más. Las tildes no cuentan como error; la ñ sí.</p>
+  <a class="boton" href="#configurar">Ingresar</a>
+</main>
+
+<form id="config" hidden>
+  <a class="volver" href="#percepcion">Volver</a>
+  <p class="yo"></p>
+  <h1>Percepción 1</h1>
+  <fieldset class="fila" aria-label="Modo"><span>Modo</span><span>
+    <label class="op"><input type="radio" name="modo" id="m-partida" value="partida" checked><span data-t="partida de 10">partida de 10</span></label>
+    <label class="op"><input type="radio" name="modo" id="m-libre" value="libre"><span data-t="práctica libre">práctica libre</span></label>
+  </span></fieldset>
+  <div class="fila"><label for="tiempo">Tiempo en pantalla</label><output id="valor" for="tiempo">1 s</output></div>
+  <input id="tiempo" type="range" min="0" max="14" step="1" value="14">
+  <fieldset class="fila" aria-label="Mostrar"><span>Mostrar</span><span>
+    <label class="op"><input type="radio" name="tipo" id="t-palabras" value="palabras" checked><span data-t="palabras">palabras</span></label>
+    <label class="op"><input type="radio" name="tipo" id="t-numeros" value="numeros"><span data-t="números">números</span></label>
+  </span></fieldset>
+  <div id="fila-cifras" hidden>
+    <div class="fila"><label for="cifras">Cifras, mínimo</label><span>
+      <button type="button" class="menos" data-de="cifras" data-d="-1" aria-label="Cifras, mínimo: menos">−</button>
+      <input class="num" id="cifras" type="number" min="1" max="20" value="2" inputmode="numeric">
+      <button type="button" class="mas" data-de="cifras" data-d="1" aria-label="Cifras, mínimo: más">+</button>
+    </span></div>
+    <div class="fila"><label for="hasta">Cifras, máximo</label><span>
+      <button type="button" class="menos" data-de="hasta" data-d="-1" aria-label="Cifras, máximo: menos">−</button>
+      <input class="num" id="hasta" type="number" min="1" max="20" value="4" inputmode="numeric">
+      <button type="button" class="mas" data-de="hasta" data-d="1" aria-label="Cifras, máximo: más">+</button>
+    </span></div>
+  </div>
+  <fieldset class="fila" aria-label="Posición"><span>Posición</span><span>
+    <label class="op"><input type="radio" name="pos" id="p-centro" value="centro" checked><span data-t="al centro">al centro</span></label>
+    <label class="op"><input type="radio" name="pos" id="p-azar" value="azar"><span data-t="al azar">al azar</span></label>
+  </span></fieldset>
+  <div class="fila"><label for="tam">Tamaño de letra</label><output id="valor-tam" for="tam">12 pt</output></div>
+  <input id="tam" type="range" min="8" max="36" step="1" value="12">
+  <div id="ejemplo" role="img" aria-label="Ejemplo del tamaño de letra"></div>
+  <button id="empezar">Empezar</button>
+  <div id="extras"><button type="button" class="enlace" id="defecto">Valores por defecto</button><a class="enlace" href="#ranking">Ver ranking</a></div>
+  <p id="ultima" role="status"></p>
+</form>
+
+<main id="info" hidden>
+  <a class="volver" id="volver-info" href="#inicio">Volver</a>
+  <p class="yo arriba"></p>
+  <img src="tony-buzan.jpeg" width="365" height="547" alt="Tony Buzan">
+  <p>El es Tony Buzan (1942-2019) escritor (entre otras cosas) de El libro de la lectura rapida. En esta pagina web implementé los juegos que están plasmados en el libro que tienen como objetivo mejorar la fijacion de palabras, la velocidad de lectura, la compresion de textos y la memoria. Mantengo su formato original y el estilo minimalista de libro. Eso lo hace divertido!</p>
+</main>
+
+<form id="fin" class="vista" hidden autocomplete="off">
+  <p class="yo"></p>
+  <h1>Fin de la partida</h1>
+  <div id="puntos"></div>
+  <p id="detalle"></p>
+  <div id="entra">
+    <label for="nombre">Tu nombre para el ranking</label>
+    <input id="nombre" maxlength="20" required spellcheck="false" enterkeyhint="done">
+    <button class="boton">Guardar</button>
+  </div>
+  <a class="boton" id="ir-ranking" href="#ranking">Ver ranking</a>
+  <button type="button" class="enlace" id="otra">Jugar otra vez</button>
+</form>
+
+<form id="turno" class="vista" hidden>
+  <button type="button" class="volver" id="dejar">Terminar</button>
+  <h1 id="quien-sigue"></h1>
+  <p id="anterior"></p>
+  <button class="boton" id="listo">Empezar</button>
+</form>
+
+<main id="resultados" class="vista" hidden>
+  <h1>Resultados finales</h1>
+  <p id="ganador"></p>
+  <table><thead><tr><th><span aria-label="Puesto"></span></th><th>Nombre</th><th>Puntos</th><th>Aciertos</th></tr></thead><tbody id="finales"></tbody></table>
+  <a class="boton" href="#ranking">Ver ranking</a>
+  <button type="button" class="enlace" id="revancha">Jugar otra vez</button>
+</main>
+
+<main id="ranking" class="vista" hidden>
+  <a class="volver" href="#configurar">Volver</a>
+  <p class="yo"></p>
+  <h1>Ranking</h1>
+  <fieldset class="fila" aria-label="Ranking de"><span>Los 10 mejores</span><span>
+    <label class="op"><input type="radio" name="rk" id="r-palabras" checked><span data-t="palabras">palabras</span></label>
+    <label class="op"><input type="radio" name="rk" id="r-numeros"><span data-t="números">números</span></label>
+  </span></fieldset>
+  <table id="tabla"><thead><tr><th><span aria-label="Puesto"></span></th><th>Nombre</th><th>Puntos</th><th>Aciertos</th><th>Tiempo</th><th>Fecha</th><th><span aria-label="Borrar"></span></th></tr></thead><tbody id="filas"></tbody></table>
+  <p id="vacio">Todavía no hay partidas guardadas.</p>
+  <a class="boton" href="#configurar">Jugar</a>
+</main>
+
+<form id="juego" hidden autocomplete="off">
+  <button type="button" id="salir">Terminar</button>
+  <p class="yo arriba" id="yo-juego"></p>
+  <span id="cuenta"></span>
+  <div id="lugar">
+    <div id="palabra"></div>
+    <input id="resp" aria-label="Escribí lo que viste" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next">
+    <div id="error" role="status" hidden><s id="mal"></s><small>Enter para seguir</small></div>
+  </div>
+</form>
+
+<script>
+{
+// Para agregar palabras, sumarlas a esta lista separadas por espacios.
+const PALABRAS = `sol mar pan luz rey voz red sal pie mes flor tren casa mesa gato perro libro árbol cielo tierra
+agua fuego viento piedra arena playa monte valle lago río puente calle plaza ciudad pueblo campo bosque selva
+desierto isla barco avión coche rueda motor camino puerta ventana pared techo suelo cocina baño jardín patio
+escalera silla cama lámpara espejo reloj cuadro papel lápiz pluma tinta carta sobre sello caja bolsa maleta
+llave moneda billete banco mercado tienda precio trabajo oficio médico maestro alumno escuela examen ciencia
+historia música danza teatro cine poema novela cuento página letra palabra idioma verbo nombre número suma
+resta círculo línea punto ángulo figura color blanco negro rojo verde azul amarillo gris marrón naranja limón
+manzana pera uva cereza ciruela durazno sandía melón tomate papa cebolla ajo zanahoria lechuga arroz trigo
+maíz harina leche queso manteca huevo carne pescado sopa azúcar miel café vaso plato taza cuchara tenedor
+cuchillo botella jarra caballo vaca oveja cabra conejo ratón león tigre oso lobo zorro ciervo elefante jirafa
+mono ballena delfín tiburón pájaro águila paloma gallina pato cisne abeja mosca hormiga araña mariposa
+serpiente tortuga rana cabeza cabello frente ojo oreja nariz boca diente lengua cuello hombro brazo codo mano
+dedo pecho espalda pierna rodilla corazón sangre hueso padre madre hijo hermana abuelo sobrino primo amigo
+vecino niño joven anciano hombre mujer día noche mañana tarde semana año siglo enero marzo abril agosto otoño
+invierno verano primavera lluvia nieve niebla tormenta trueno relámpago estrella luna planeta cometa camisa
+pantalón zapato sombrero abrigo guante bufanda vestido botón aguja hilo tela lana seda algodón madera hierro
+cobre plata oro vidrio cuero barro ladrillo martillo clavo sierra tijera cuerda alegría tristeza miedo sueño
+memoria silencio ruido verdad mentira duda idea razón fuerza paciencia libertad justicia amistad esperanza
+rápido lento grande pequeño alto bajo ancho angosto fácil difícil dulce amargo caliente frío húmedo seco nuevo
+antiguo claro oscuro suave áspero correr saltar caminar nadar volar leer escribir hablar escuchar mirar pensar
+cantar bailar comer beber dormir soñar abrir cerrar subir bajar comprar vender construir aprender enseñar
+recordar biblioteca universidad experimento arquitectura fotografía matemática filosofía naturaleza
+conocimiento pensamiento movimiento temperatura electricidad telescopio microscopio laboratorio investigación
+percepción velocidad imaginación observación diccionario enciclopedia`.trim().split(/\s+/).filter((p, i, t) => t.indexOf(p) === i);
+
+const $ = id => document.getElementById(id);
+const PAUSA = 700; // blanco antes de cada aparición, en ms
+const CLAVE = 'percepcion';
+const CLAVE_RANKING = 'percepcion-ranking';
+const nuevas = new Set(); // partidas recién guardadas, en negrita en el ranking
+const RONDAS = 10, MAX_JUGADORES = 8, PUESTOS = 10;
+let fase = 'config', actual = '', bolsa = [], bien = 0, total = 0, puntos = 0, resultado = null, grupo = null, lista = [''], espera = 0, cuadro = 0;
+
+const cifras = id => Math.min(20, Math.max(1, Math.round(+$(id).value) || 1));
+// Si el mínimo y el máximo se cruzan, el otro acompaña al que se cambió.
+function fijar(id, n) {
+  $(id).value = n;
+  $(id).value = n = cifras(id);
+  if (id === 'cifras' && cifras('hasta') < n) $('hasta').value = n;
+  if (id === 'hasta' && cifras('cifras') > n) $('cifras').value = n;
+  pintar();
+}
+// Por debajo de 0,1 s cada paso es un cuadro de una pantalla de 60 Hz (17, 33, 50, 67, 83 ms).
+const TIEMPOS = [.02, .03, .05, .07, .08, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1];
+const tiempo = () => TIEMPOS[$('tiempo').value];
+const leer = () => ({
+  tiempo: tiempo(), tam: $('tam').value, cifras: cifras('cifras'), hasta: cifras('hasta'),
+  modo: $('m-libre').checked ? 'libre' : 'partida',
+  tipo: $('t-numeros').checked ? 'numeros' : 'palabras',
+  pos: $('p-azar').checked ? 'azar' : 'centro'
+});
+// Ancho del texto en px y tamaño elegido; se achica solo si no entra en la pantalla.
+const lienzo = document.createElement('canvas').getContext('2d');
+function medir(texto, max) {
+  let px = $('tam').value * 4 / 3; // 12 pt = 16 px
+  lienzo.font = `100px ${getComputedStyle(document.body).fontFamily}`;
+  const porPx = lienzo.measureText(texto).width / 100;
+  px = Math.min(px, max / (porPx + 1));
+  return { px, ancho: porPx * px };
+}
+function pintar() {
+  const t = tiempo().toLocaleString('es') + ' s';
+  $('valor').value = t;
+  $('tiempo').setAttribute('aria-valuetext', t);
+  $('fila-cifras').hidden = !$('t-numeros').checked;
+  $('valor-tam').value = $('tam').value + ' pt';
+  $('tam').setAttribute('aria-valuetext', $('tam').value + ' puntos');
+  const ej = $('t-numeros').checked ? '47295183604729518360'.slice(0, Math.max(cifras('cifras'), cifras('hasta'))) : 'percepción';
+  $('ejemplo').textContent = ej;
+  $('ejemplo').style.fontSize = medir(ej, innerWidth - 40).px + 'px';
+}
+// Vuelve a los valores escritos en el HTML. No toca el nombre ni el ranking.
+function porDefecto() {
+  $('config').reset();
+  $('ultima').textContent = '';
+  pintar();
+}
+function elegir() {
+  if (leer().tipo === 'numeros') {
+    const a = cifras('cifras'), b = Math.max(a, cifras('hasta'));
+    let n;
+    do {
+      const largo = a + Math.floor(Math.random() * (b - a + 1));
+      n = String(1 + Math.floor(Math.random() * 9));
+      while (n.length < largo) n += Math.floor(Math.random() * 10);
+    } while (n === actual);
+    return n;
+  }
+  if (!bolsa.length) {
+    bolsa = [...PALABRAS];
+    for (let i = bolsa.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bolsa[i], bolsa[j]] = [bolsa[j], bolsa[i]];
+    }
+  }
+  return bolsa.pop();
+}
+function ubicar() {
+  const w = $('juego').clientWidth;
+  let h = Math.min($('juego').clientHeight, window.visualViewport?.height ?? Infinity);
+  // En pantallas táctiles el teclado tapa la mitad inferior.
+  if (matchMedia('(pointer:coarse)').matches) h = Math.min(h, $('juego').clientHeight * .55);
+  const { px, ancho } = medir(actual, w - 40);
+  const caja = Math.min(w - 40, Math.max(240, ancho * 1.3 + 2 * px));
+  $('lugar').style.fontSize = px + 'px';
+  $('lugar').style.width = caja + 'px';
+  let x = w / 2, y = h / 2;
+  if (leer().pos === 'azar') {
+    const mx = caja / 2 + 10, arriba = 60 + px, abajo = 60 + 2.5 * px;
+    x = mx + Math.random() * Math.max(0, w - 2 * mx);
+    y = arriba + Math.random() * Math.max(0, h - arriba - abajo);
+  }
+  $('lugar').style.left = Math.round(x) + 'px';
+  $('lugar').style.top = Math.round(y) + 'px';
+}
+const enPartida = () => $('m-partida').checked;
+function contar() {
+  $('cuenta').textContent = enPartida()
+    ? `${Math.min(RONDAS, total + (fase === 'error' ? 0 : 1))} de ${RONDAS}`
+    : total ? `${bien} / ${total}` : '';
+}
+// Más puntos cuanto más largo el texto y menos tiempo en pantalla.
+function valor(texto) {
+  const c = leer(), t = c.tiempo;
+  // De 1 punto por letra (1 s) a 10 (0,1 s), y hasta 20 (0,02 s).
+  const porLetra = t >= .1 ? 11 - 10 * t : 10 + 125 * (.1 - t);
+  return texto.length * porLetra * (c.pos === 'azar' ? 1.5 : 1);
+}
+
+function siguiente() {
+  if (enPartida() && total >= RONDAS) { finalizar(); return; }
+  fase = 'espera';
+  contar();
+  $('error').hidden = true;
+  $('palabra').style.visibility = 'hidden';
+  $('resp').classList.remove('activo');
+  $('resp').value = '';
+  actual = grupo ? grupo.textos[grupo.turno][total] : elegir();
+  $('palabra').textContent = actual;
+  ubicar();
+  espera = setTimeout(mostrar, PAUSA - 150);
+}
+function mostrar() {
+  const ms = tiempo() * 1000;
+  // Primero mide cuánto dura un cuadro en esta pantalla; después muestra el texto
+  // la cantidad de cuadros más cercana al tiempo elegido (al menos uno).
+  const marcas = [];
+  const medirCuadro = t => {
+    marcas.push(t);
+    if (marcas.length < 9) { cuadro = requestAnimationFrame(medirCuadro); return; }
+    const dif = marcas.slice(1).map((m, i) => m - marcas[i]).sort((a, b) => a - b);
+    const medio = dif[4] / 2, inicio = t;
+    fase = 'ver';
+    $('palabra').style.visibility = 'visible';
+    const paso = ahora => {
+      if (ahora - inicio < ms - medio) { cuadro = requestAnimationFrame(paso); return; }
+      $('palabra').style.visibility = 'hidden';
+      $('resp').value = '';
+      $('resp').classList.add('activo');
+      $('resp').focus();
+      fase = 'escribir';
+    };
+    cuadro = requestAnimationFrame(paso);
+  };
+  cuadro = requestAnimationFrame(medirCuadro);
+}
+// Ignora mayúsculas y tildes; la ñ sí se distingue.
+const normal = s => s.trim().toLowerCase().normalize('NFD').replace(/[\u0301\u0308]/g, '').normalize('NFC');
+function responder() {
+  const r = $('resp').value;
+  total++;
+  if (normal(r) === normal(actual)) { bien++; puntos += valor(actual); siguiente(); return; }
+  fase = 'error';
+  contar();
+  $('resp').classList.remove('activo');
+  $('resp').value = '';
+  $('palabra').style.visibility = 'visible';
+  $('mal').textContent = r.trim() || '\u00a0';
+  $('error').hidden = false;
+}
+function detener() {
+  clearTimeout(espera);
+  cancelAnimationFrame(cuadro);
+  fase = 'config';
+}
+function terminar() {
+  detener();
+  const empezada = total || grupo?.turno;
+  grupo = null;
+  $('ultima').textContent = !empezada ? '' : enPartida()
+    ? 'Partida sin terminar: no suma al ranking' : `${bien} de ${total} correctas`;
+  ver('config');
+  $('empezar').focus();
+}
+
+// Ranking: los 10 mejores de cada tipo, en este navegador.
+let ranking = { palabras: [], numeros: [] };
+function cargarRanking() {
+  try {
+    const g = JSON.parse(localStorage.getItem(CLAVE_RANKING));
+    if (g) for (const t of ['palabras', 'numeros']) if (Array.isArray(g[t])) ranking[t] = g[t];
+  } catch {}
+}
+function finalizar() {
+  const c = leer(), d = new Date();
+  const dos = n => String(n).padStart(2, '0');
+  const res = {
+    tipo: c.tipo, puntos: Math.round(puntos), bien, tiempo: c.tiempo, pos: c.pos,
+    fecha: `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${dos(d.getFullYear() % 100)}`
+  };
+  if (!grupo) { mostrarFin(res); return; }
+  grupo.res.push({ nombre: grupo.nombres[grupo.turno], ...res });
+  grupo.turno++;
+  if (grupo.turno < grupo.nombres.length) anunciar(); else mostrarResultados();
+}
+
+// Jugadores cargados en el inicio.
+const nombres = () => lista.map(n => n.trim()).filter(Boolean);
+const jugador = () => nombres()[0] ?? '';
+function pintarNombre() {
+  for (const e of document.querySelectorAll('.yo')) e.textContent = nombres().join(', ');
+}
+function guardarNombre() {
+  pintarNombre();
+  try { localStorage.setItem(CLAVE + '-jugadores', JSON.stringify(nombres())); } catch {}
+}
+function pintarJugadores() {
+  if (!lista.length) lista = [''];
+  $('jugadores').replaceChildren(...lista.map((n, i) => {
+    const fila = document.createElement('div'), et = document.createElement('label'), campo = document.createElement('input');
+    fila.className = 'jug';
+    campo.id = et.htmlFor = i ? 'jugador' + (i + 1) : 'jugador';
+    et.textContent = lista.length > 1 ? 'Jugador ' + (i + 1) : 'Tu nombre';
+    Object.assign(campo, { value: n, maxLength: 20, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done' });
+    campo.addEventListener('input', () => { lista[i] = campo.value; guardarNombre(); });
+    campo.addEventListener('keydown', e => { if (e.key === 'Enter') campo.blur(); });
+    fila.append(et, campo);
+    if (lista.length > 1) {
+      const quitar = document.createElement('button');
+      quitar.type = 'button';
+      quitar.textContent = '×';
+      quitar.setAttribute('aria-label', 'Quitar jugador ' + (i + 1));
+      quitar.addEventListener('click', () => { lista.splice(i, 1); pintarJugadores(); guardarNombre(); $('agregar').focus(); });
+      fila.append(quitar);
+    }
+    return fila;
+  }));
+  $('agregar').hidden = lista.length >= MAX_JUGADORES;
+}
+$('agregar').addEventListener('click', () => {
+  lista.push('');
+  pintarJugadores();
+  // Primero el que falte completar.
+  $('jugadores').querySelectorAll('input')[lista.findIndex(n => !n.trim())].focus();
+});
+
+// Turnos. En cada ronda, a todos les toca un texto distinto del mismo largo.
+function repartir(n) {
+  const textos = Array.from({ length: n }, () => []);
+  const azar = k => Math.floor(Math.random() * k);
+  const a = cifras('cifras'), b = Math.max(a, cifras('hasta'));
+  const libres = new Set(PALABRAS);
+  for (let i = 0; i < RONDAS; i++) {
+    let ronda;
+    if (leer().tipo === 'numeros') {
+      const largo = a + azar(b - a + 1), s = new Set();
+      while (s.size < n) {
+        let x = String(1 + azar(9));
+        while (x.length < largo) x += azar(10);
+        s.add(x);
+      }
+      ronda = [...s];
+    } else {
+      do {
+        const todas = [...libres], largo = todas[azar(todas.length)].length;
+        ronda = todas.filter(p => p.length === largo);
+      } while (ronda.length < n);
+      while (ronda.length > n) ronda.splice(azar(ronda.length), 1);
+      for (let k = n - 1; k > 0; k--) { const j = azar(k + 1); [ronda[k], ronda[j]] = [ronda[j], ronda[k]]; }
+      for (const p of ronda) libres.delete(p);
+    }
+    ronda.forEach((x, k) => textos[k].push(x));
+  }
+  return textos;
+}
+const enPuntos = n => n + (n === 1 ? ' punto' : ' puntos');
+function anunciar() {
+  detener();
+  fase = 'turno';
+  const { nombres: todos, turno, res } = grupo, previo = res[turno - 1];
+  $('quien-sigue').textContent = (turno ? 'Sigue ' : 'Arranca ') + todos[turno];
+  $('anterior').textContent = previo ? `${previo.nombre}: ${enPuntos(previo.puntos)}, ${previo.bien} de ${RONDAS} correctas.` : `Turno 1 de ${todos.length}.`;
+  ver('turno');
+  $('listo').focus();
+}
+function mostrarResultados() {
+  detener();
+  fase = 'resultados';
+  const orden = [...grupo.res].sort((a, b) => b.puntos - a.puntos), max = orden[0].puntos;
+  if (!grupo.guardado) {
+    nuevas.clear();
+    for (const { nombre, ...res } of orden) if (alcanza(res)) anotar(nombre, res);
+    grupo.guardado = true;
+  }
+  $(orden[0].tipo === 'numeros' ? 'r-numeros' : 'r-palabras').checked = true;
+  const primeros = orden.filter(x => x.puntos === max).map(x => x.nombre);
+  $('ganador').textContent = !max ? 'Nadie sumó puntos.'
+    : primeros.length === 1 ? `Ganó ${primeros[0]}.`
+    : `Empate entre ${primeros.slice(0, -1).join(', ')} y ${primeros.at(-1)}.`;
+  $('finales').replaceChildren(...orden.map(x => {
+    const tr = document.createElement('tr');
+    if (max && x.puntos === max) tr.className = 'nueva';
+    for (const v of [1 + orden.findIndex(y => y.puntos === x.puntos), x.nombre, x.puntos, `${x.bien}/${RONDAS}`]) tr.insertCell().textContent = v;
+    return tr;
+  }));
+  ver('resultados');
+  $('revancha').focus();
+}
+
+function alcanza(r) {
+  cargarRanking();
+  const l = ranking[r.tipo];
+  return r.puntos > 0 && (l.length < PUESTOS || r.puntos > l[l.length - 1].puntos);
+}
+// Guarda el resultado y devuelve el puesto en el que quedó.
+function anotar(nombre, r) {
+  cargarRanking();
+  const { aviso, ...datos } = r, id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), l = ranking[r.tipo];
+  l.push({ id, nombre, ...datos });
+  l.sort((a, b) => b.puntos - a.puntos);
+  l.length = Math.min(l.length, PUESTOS);
+  nuevas.add(id);
+  try { localStorage.setItem(CLAVE_RANKING, JSON.stringify(ranking)); } catch {}
+  return l.findIndex(e => e.id === id) + 1;
+}
+function mostrarFin(r) {
+  detener();
+  fase = 'fin';
+  resultado = r;
+  $('ultima').textContent = '';
+  $('puntos').textContent = enPuntos(r.puntos);
+  $(r.tipo === 'numeros' ? 'r-numeros' : 'r-palabras').checked = true;
+  const entra = !r.aviso && alcanza(r);
+  const pedir = entra && !jugador();
+  // Con el nombre ya puesto en el inicio se guarda solo. El aviso evita guardar dos veces.
+  if (entra) nuevas.clear();
+  if (entra && !pedir) { const n = anotar(jugador(), r); r.aviso = `Guardado como ${jugador()}, puesto ${n}.`; }
+  else if (!entra) r.aviso ??= 'Esta vez no entra en el ranking.';
+  $('detalle').textContent = `${r.bien} de ${RONDAS} correctas. ${r.aviso ?? ''}`;
+  $('entra').hidden = !pedir;
+  $('nombre').disabled = !pedir;
+  $('ir-ranking').hidden = pedir;
+  ver('fin');
+  $(pedir ? 'nombre' : 'otra').focus();
+}
+function borrar(e) {
+  const clave = JSON.stringify(e);
+  cargarRanking();
+  for (const t of ['palabras', 'numeros']) {
+    const i = ranking[t].findIndex(x => JSON.stringify(x) === clave);
+    if (i >= 0) { ranking[t].splice(i, 1); break; }
+  }
+  try { localStorage.setItem(CLAVE_RANKING, JSON.stringify(ranking)); } catch {}
+  pintarRanking();
+}
+function pintarRanking() {
+  const filas = ranking[$('r-numeros').checked ? 'numeros' : 'palabras'];
+  $('tabla').hidden = !filas.length;
+  $('vacio').hidden = !!filas.length;
+  $('filas').replaceChildren(...filas.map((e, i) => {
+    const tr = document.createElement('tr');
+    if (nuevas.has(e.id)) tr.className = 'nueva';
+    for (const v of [i + 1, e.nombre, e.puntos, `${e.bien}/${RONDAS}`, (+e.tiempo).toLocaleString('es') + ' s', e.fecha])
+      tr.insertCell().textContent = v;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = '×';
+    b.setAttribute('aria-label', `Borrar a ${e.nombre}, puesto ${i + 1}`);
+    b.addEventListener('click', () => borrar(e));
+    tr.insertCell().append(b);
+    return tr;
+  }));
+}
+$('fin').addEventListener('submit', e => {
+  e.preventDefault();
+  const nombre = $('nombre').value.trim();
+  if (fase !== 'fin' || !nombre) return;
+  anotar(nombre, resultado);
+  lista = [nombre];
+  pintarJugadores();
+  $('nombre').value = '';
+  guardarNombre();
+  fase = 'config';
+  location.hash = 'ranking';
+});
+$('otra').addEventListener('click', () => { fase = 'config'; ver('config'); $('empezar').focus(); });
+$('revancha').addEventListener('click', () => { grupo = null; $('otra').click(); });
+$('turno').addEventListener('submit', e => { e.preventDefault(); if (fase === 'turno') jugar(); });
+$('dejar').addEventListener('click', terminar);
+$('ranking').addEventListener('input', pintarRanking);
+
+$('config').addEventListener('input', pintar);
+$('defecto').addEventListener('click', porDefecto);
+for (const id of ['cifras', 'hasta']) $(id).addEventListener('change', () => fijar(id, $(id).value));
+for (const b of document.querySelectorAll('[data-de]'))
+  b.addEventListener('click', () => fijar(b.dataset.de, cifras(b.dataset.de) + +b.dataset.d));
+function jugar() {
+  bien = total = puntos = 0;
+  ver('juego');
+  if (grupo) $('yo-juego').textContent = grupo.nombres[grupo.turno]; else pintarNombre();
+  $('resp').focus(); // dentro del toque, para que el celular abra el teclado
+  siguiente();
+}
+$('config').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = nombres();
+  grupo = enPartida() && n.length > 1 ? { nombres: n, turno: 0, res: [], textos: repartir(n.length) } : null;
+  if (grupo) { total = 0; anunciar(); } else jugar();
+});
+$('juego').addEventListener('submit', e => {
+  e.preventDefault();
+  if (fase === 'escribir') responder();
+  else if (fase === 'error') siguiente();
+});
+$('resp').addEventListener('input', () => { if (fase !== 'escribir') $('resp').value = ''; });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.repeat) e.preventDefault(); });
+$('juego').addEventListener('click', e => {
+  if (e.target === $('salir')) return;
+  $('resp').focus();
+  if (fase === 'error' && e.detail) siguiente();
+});
+$('salir').addEventListener('click', terminar);
+// Vistas. Jugar y el fin de la partida no tienen dirección propia.
+const VISTAS = { '#percepcion': 'explicacion', '#configurar': 'config', '#ranking': 'ranking', '#ayuda': 'info' };
+const TODAS = ['inicio-juegos', 'explicacion', 'config', 'juego', 'fin', 'turno', 'resultados', 'ranking', 'info'];
+function ver(id) {
+  for (const v of TODAS) $(v).hidden = v !== id;
+  $('abrir').hidden = ['juego', 'fin', 'turno', 'resultados'].includes(id) || id === 'info';
+  scrollTo(0, 0);
+}
+function vista() {
+  if (fase !== 'config') { detener(); grupo = null; $('ultima').textContent = ''; }
+  const id = VISTAS[location.hash] ?? 'inicio-juegos';
+  if (id === 'ranking') { cargarRanking(); pintarRanking(); } else nuevas.clear();
+  ver(id);
+}
+addEventListener('hashchange', e => {
+  const antes = new URL(e.oldURL).hash;
+  if (location.hash === '#ayuda') $('volver-info').href = VISTAS[antes] && antes !== '#ayuda' ? antes : '#inicio';
+  // Al ingresar al juego, siempre los valores por defecto; al volver del ranking o la ayuda, no.
+  if (location.hash === '#configurar' && antes !== '#ranking' && antes !== '#ayuda') porDefecto();
+  vista();
+});
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (fase === 'fin') $('otra').click();
+  else if (fase === 'resultados') $('revancha').click();
+  else if (fase !== 'config') terminar();
+  else document.querySelector('main:not([hidden])>.volver,form:not([hidden])>.volver')?.click();
+});
+vista();
+
+document.fonts?.load('16px "STIX Two Text"', 'áñ').then(pintar, () => {});
+addEventListener('resize', pintar);
+function iniciar() {
+  porDefecto();
+  try {
+    const g = JSON.parse(localStorage.getItem(CLAVE + '-jugadores'));
+    lista = Array.isArray(g) && g.length ? g.map(String) : [localStorage.getItem(CLAVE + '-nombre') ?? ''];
+  } catch {}
+  pintarJugadores();
+  pintarNombre();
+}
+iniciar();
+}
+</script>
+</body>
+</html>
