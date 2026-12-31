@@ -10,6 +10,8 @@ Una palabra o un número aparece un instante (de 1 a 0,02 segundos) y hay que es
 - Hasta 8 jugadores por turnos, con resultados finales.
 - Ranking de los 10 mejores, guardado en el navegador.
 
+Con el botón de arriba a la derecha se cambia entre modo claro y oscuro; la elección queda guardada en el navegador.
+
 ## Cómo levantarlo
 
 HTML, CSS y JavaScript, sin dependencias ni compilación:
